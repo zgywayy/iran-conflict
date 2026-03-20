@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>美伊以冲突可视化 - 时间轴与数据分析</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #1a1a2e;
+            --secondary: #16213e;
+            --accent: #e94560;
+            --highlight: #f39c12;
+            --text: #eee;
+            --card-bg: rgba(255,255,255,0.05);
+            --border: rgba(255,255,255,0.1);
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.7;
+        }
+        
+        /* Navigation */
+        .nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: rgba(26, 26, 46, 0.95);
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+            padding: 0 20px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .nav-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 60px;
+        }
+        
+        .nav-logo {
+            font-size: 1.2rem;
+            font-weight: bold;
+            background: linear-gradient(90deg, #fff, var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .nav-links {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .nav-link {
+            padding: 8px 16px;
+            color: rgba(255,255,255,0.7);
+            text-decoration: none;
+            font-size: 0.9rem;
+            border-radius: 20px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        
+        .nav-link:hover, .nav-link.active {
+            background: var(--accent);
+            color: #fff;
+        }
+        
+        .nav-mobile {
+            display: none;
+            flex-direction: column;
+            gap: 4px;
+            cursor: pointer;
+            padding: 10px;
+        }
+        
+        .nav-mobile span {
+            width: 24px;
+            height: 2px;
+            background: #fff;
+            transition: 0.3s;
+        }
+        
+        /* Main Content */
+        .main {
+            padding-top: 80px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+        
+        /* Section */
+        .section {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+        
+        .section.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .section-title {
+            font-size: 2rem;
+            margin-bottom: 30px;
+            padding-left: 20px;
+            border-left: 4px solid var(--accent);
+        }
+        
+        /* Hero */
+        .hero {
+            text-align: center;
+            padding: 60px 20px;
+            background: linear-gradient(180deg, rgba(233,69,96,0.15) 0%, transparent 100%);
+            border-radius: 20px;
+            margin-bottom: 40px;
+        }
+        
+        .hero h1 {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+            background: linear-gradient(90deg, #fff, var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .hero .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.7;
+            margin-bottom: 8px;
+        }
+        
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+        
+        .stat-item {
+            background: var(--card-bg);
+            padding: 25px 20px;
+            border-radius: 16px;
+            text-align: center;
+            border: 1px solid var(--border);
+            transition: transform 0.3s;
+        }
+        
+        .stat-item:hover {
+            transform: translateY(-5px);
+        }
+        
+        .stat-item .number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--accent);
+        }
+        
+        .stat-item .label {
+            font-size: 0.85rem;
+            opacity: 0.6;
+            margin-top: 8px;
+        }
+        
+        /* Cards */
+        .card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border: 1px solid var(--border);
+        }
+        
+        .card-title {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        /* Timeline */
+        .timeline {
+            position: relative;
+            padding: 20px 0;
+        }
+        
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 4px;
+            height: 100%;
+            background: linear-gradient(180deg, var(--accent), var(--highlight));
+            border-radius: 2px;
+        }
+        
+        .timeline-item {
+            position: relative;
+            width: 50%;
+            padding: 20px 40px;
+        }
+        
+        .timeline-item.left { left: 0; }
+        .timeline-item.right { left: 50%; }
+        
+        .timeline-dot {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: var(--accent);
+            border: 4px solid var(--primary);
+            border-radius: 50%;
+            top: 30px;
+            z-index: 2;
+        }
+        
+        .timeline-item.left .timeline-dot { right: -10px; }
+        .timeline-item.right .timeline-dot { left: -10px; }
+        
+        .timeline-content {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+        }
+        
+        .timeline-item.left .timeline-content { margin-right: 40px; }
+        .timeline-item.right .timeline-content { margin-left: 40px; }
+        
+        .timeline-date {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: var(--accent);
+            margin-bottom: 10px;
+        }
+        
+        .timeline-date .day {
+            background: rgba(233,69,96,0.2);
+            color: var(--accent);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            margin-left: 10px;
+            font-weight: normal;
+        }
+        
+        .timeline-title {
+            font-size: 1.15rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+        
+        .timeline-desc {
+            font-size: 0.95rem;
+            opacity: 0.8;
+            line-height: 1.6;
+        }
+        
+        /* Tags */
+        .tag {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            margin-right: 8px;
+            margin-top: 12px;
+        }
+        
+        .tag-critical { background: #dc3545; color: #fff; }
+        .tag-missile { background: #fd7e14; color: #fff; }
+        .tag-airstrike { background: #0d6efd; color: #fff; }
+        .tag-coalition { background: #20c997; color: #fff; }
+        .tag-normal { background: rgba(255,255,255,0.2); }
+        
+        /* Timeline Legend */
+        .timeline-legend {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 30px;
+            padding: 30px;
+            margin-top: 30px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 16px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+        
+        /* Tables */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        
+        .data-table th, .data-table td {
+            padding: 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .data-table th {
+            font-weight: 600;
+            color: rgba(255,255,255,0.6);
+            font-size: 0.9rem;
+        }
+        
+        .data-table td.dead { color: var(--accent); font-weight: bold; }
+        .data-table td.injured { color: var(--highlight); font-weight: bold; }
+        
+        /* Phase Tabs */
+        .phase-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 30px;
+        }
+        
+        .phase-tab {
+            flex: 1;
+            min-width: 150px;
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 16px;
+            text-align: center;
+            cursor: pointer;
+            border: 2px solid var(--border);
+            transition: all 0.3s;
+        }
+        
+        .phase-tab:hover, .phase-tab.active {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+        
+        .phase-tab .num {
+            display: block;
+            font-size: 0.85rem;
+            opacity: 0.7;
+            margin-bottom: 6px;
+        }
+        
+        .phase-tab .name {
+            font-size: 1rem;
+            font-weight: bold;
+        }
+        
+        /* Wave List */
+        .wave-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        
+        .wave-item {
+            display: flex;
+            background: rgba(255,255,255,0.03);
+            padding: 20px;
+            border-radius: 12px;
+            border-left: 4px solid #8b0000;
+        }
+        
+        .wave-num {
+            width: 100px;
+            font-weight: bold;
+            color: var(--accent);
+            flex-shrink: 0;
+        }
+        
+        .wave-content { flex: 1; }
+        
+        .wave-target {
+            font-size: 1rem;
+            margin-bottom: 8px;
+        }
+        
+        .wave-weapon {
+            font-size: 0.9rem;
+            opacity: 0.6;
+        }
+        
+        /* Equipment Grid */
+        .equipment-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+        }
+        
+        .equipment-section h4 {
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .equipment-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        
+        .eq-name { opacity: 0.85; }
+        .eq-value { font-weight: bold; color: var(--accent); }
+        
+        /* Cost Section */
+        .cost-total {
+            text-align: center;
+            padding: 40px;
+            background: linear-gradient(135deg, rgba(233,69,96,0.15), rgba(243,156,18,0.1));
+            border-radius: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .cost-num {
+            font-size: 3.5rem;
+            font-weight: bold;
+            color: var(--accent);
+        }
+        
+        .cost-label {
+            font-size: 1.1rem;
+            opacity: 0.6;
+            margin-top: 10px;
+        }
+        
+        /* Goals */
+        .goal-card {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 16px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border);
+        }
+        
+        .goal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .goal-name {
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+        
+        .status-tag {
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+        
+        .status-achieved { background: #27ae60; }
+        .status-partial { background: #f39c12; }
+        .status-failed { background: #e74c3c; }
+        
+        .progress-bar {
+            height: 12px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 6px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+        
+        .progress-bar-inner {
+            height: 100%;
+            border-radius: 6px;
+        }
+        
+        .progress-achieved { background: linear-gradient(90deg, #27ae60, #2ecc71); }
+        .progress-partial { background: linear-gradient(90deg, #f39c12, #e67e22); }
+        .progress-failed { background: linear-gradient(90deg, #e74c3c, #c0392b); }
+        
+        .goal-desc {
+            font-size: 0.95rem;
+            opacity: 0.75;
+        }
+        
+        /* Compare Table */
+        .compare-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .compare-table th, .compare-table td {
+            padding: 16px;
+            text-align: center;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .compare-table th {
+            font-weight: 600;
+            opacity: 0.6;
+            font-size: 0.9rem;
+        }
+        
+        .compare-table td:first-child {
+            text-align: left;
+            font-weight: 500;
+        }
+        
+        .col-us { color: #3498db; }
+        .col-iran { color: #e74c3c; }
+        
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 40px 20px;
+            opacity: 0.5;
+            font-size: 0.85rem;
+            border-top: 1px solid var(--border);
+            margin-top: 60px;
+        }
+        
+        /* Mobile Menu */
+        .mobile-menu {
+            display: none;
+            position: fixed;
+            top: 60px;
+            left: 0;
+            right: 0;
+            background: rgba(26,26,46,0.98);
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .mobile-menu.active {
+            display: block;
+        }
+        
+        .mobile-menu .nav-link {
+            display: block;
+            padding: 15px;
+            text-align: center;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .nav-links { display: none; }
+            .nav-mobile { display: flex; }
+            
+            .hero h1 { font-size: 1.8rem; }
+            
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .stat-item .number { font-size: 1.5rem; }
+            
+            .timeline::before { left: 20px; }
+            .timeline-item { width: 100%; padding-left: 50px; padding-right: 0; }
+            .timeline-item.left, .timeline-item.right { left: 0; }
+            .timeline-item.left .timeline-dot, .timeline-item.right .timeline-dot { 
+                left: 10px; right: auto; 
+            }
+            .timeline-item.left .timeline-content, .timeline-item.right .timeline-content { 
+                margin: 0; 
+            }
+            
+            .equipment-grid { grid-template-columns: 1fr; }
+            .cost-num { font-size: 2.5rem; }
+            
+            .section-title { font-size: 1.5rem; }
+        }
+        
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 10px; }
+        ::-webkit-scrollbar-track { background: var(--primary); }
+        ::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 5px; }
+        
+        /* Button */
+        .btn-link {
+            display: inline-block;
+            padding: 12px 24px;
+            background: var(--accent);
+            color: #fff;
+            text-decoration: none;
+            border-radius: 25px;
+            margin-top: 20px;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .btn-link:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(233,69,96,0.3);
+        }
+        
+        /* Key Events */
+        .key-events {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        
+        .event-item {
+            display: flex;
+            align-items: flex-start;
+            padding: 20px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .event-item:hover {
+            background: rgba(255,255,255,0.06);
+        }
+        
+        .event-date {
+            width: 100px;
+            font-weight: bold;
+            color: var(--accent);
+            flex-shrink: 0;
+        }
+        
+        .event-content { flex: 1; }
+        .event-title { font-weight: bold; margin-bottom: 6px; }
+        .event-desc { font-size: 0.9rem; opacity: 0.7; }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="nav">
+        <div class="nav-content">
+            <div class="nav-logo">美伊以冲突分析</div>
+            <div class="nav-links">
+                <a class="nav-link active" data-section="overview">概览</a>
+                <a class="nav-link" data-section="timeline">时间轴</a>
+                <a class="nav-link" data-section="casualties">伤亡</a>
+                <a class="nav-link" data-section="waves">波次</a>
+                <a class="nav-link" data-section="equipment">装备</a>
+                <a class="nav-link" data-section="goals">战略</a>
+            </div>
+            <div class="nav-mobile" onclick="toggleMobileMenu()">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Mobile Menu -->
+    <div class="mobile-menu" id="mobileMenu">
+        <a class="nav-link active" data-section="overview">概览</a>
+        <a class="nav-link" data-section="timeline">时间轴</a>
+        <a class="nav-link" data-section="casualties">伤亡</a>
+        <a class="nav-link" data-section="waves">波次</a>
+        <a class="nav-link" data-section="equipment">装备</a>
+        <a class="nav-link" data-section="goals">战略</a>
+    </div>
+    
+    <!-- Main Content -->
+    <main class="main">
+        <div class="container">
+            
+            <!-- Overview Section -->
+            <section id="overview" class="section active">
+                <div class="hero">
+                    <h1>美伊以冲突可视化分析</h1>
+                    <p class="subtitle">怒焰行动 (Epic Fury) vs 真实承诺-4 (True Promise-4)</p>
+                    <p class="subtitle" style="opacity:0.5;font-size:0.95rem;">2026年2月28日 - 3月18日 · 持续18天</p>
+                </div>
+                
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="number">18</div>
+                        <div class="label">战争天数</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="number">6,000+</div>
+                        <div class="label">空袭架次</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="number">58波</div>
+                        <div class="label">伊朗反击</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="number">700枚</div>
+                        <div class="label">弹道导弹</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="number">3,600</div>
+                        <div class="label">无人机</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="number">$210亿</div>
+                        <div class="label">战争成本</div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-title">关键事件</div>
+                    <div class="key-events">
+                        <div class="event-item" onclick="showSection('timeline')">
+                            <div class="event-date">2月28日</div>
+                            <div class="event-content">
+                                <div class="event-title">战争爆发 · 斩首行动</div>
+                                <div class="event-desc">哈梅内伊被击杀，50架F-35I发动斩首行动</div>
+                            </div>
+                            <span class="tag tag-critical">关键</span>
+                        </div>
+                        <div class="event-item" onclick="showSection('waves')">
+                            <div class="event-date">3月5日</div>
+                            <div class="event-content">
+                                <div class="event-title">高超音速导弹实战</div>
+                                <div class="event-desc">法塔赫-2首次使用，马赫13-15速度</div>
+                            </div>
+                            <span class="tag tag-critical">首次</span>
+                        </div>
+                        <div class="event-item" onclick="showSection('waves')">
+                            <div class="event-date">3月13日</div>
+                            <div class="event-content">
+                                <div class="event-title">单日最猛烈空袭</div>
+                                <div class="event-desc">伊朗单日4轮反击，特朗普宣布「猛烈空袭」</div>
+                            </div>
+                            <span class="tag tag-missile">最强</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-title">伤亡总览</div>
+                    <div class="stats-grid" style="margin:0;">
+                        <div class="stat-item">
+                            <div class="number" style="color:#8b0000;">1,444</div>
+                            <div class="label">伊朗平民死亡</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="number">18,551</div>
+                            <div class="label">伊朗平民受伤</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="number" style="color:#3498db;">13</div>
+                            <div class="label">美军阵亡</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="number" style="color:#3498db;">3,744</div>
+                            <div class="label">以色列伤亡</div>
+                        </div>
+                    </div>
+                    <a class="btn-link" onclick="showSection('casualties')">查看详细伤亡数据 >></a>
+                </div>
+            </section>
+            
+            <!-- Timeline Section -->
+            <section id="timeline" class="section">
+                <h2 class="section-title">关键事件时间轴</h2>
+                
+                <div class="timeline-container">
+                    <div class="timeline">
+                        <div class="timeline-item left">
+                            <div class="timeline-dot"></div>
+                            <div class="timeline-content">
+                                <div class="timeline-date">2月28日<span class="day">第1天</span></div>
+                                <div class="timeline-title">战争爆发 · 斩首行动</div>
+                                <div class="timeline-desc">50架F-35I发动斩首行动，伊朗最高领袖哈梅内伊在住所被击毙。多名高级官员在国防委员会会议中被「一锅端」。2000+目标首日被打击。</div>
+                                <span class="tag tag-critical">关键斩首</span>
+                                <span class="tag tag-airstrike">F-35I</span>
+                            </div>
+                        </div>
+                        
+                        <div class="timeline-item right">
+                            <div class="timeline-dot"></div>
+                            <div class="timeline-content">
+                                <div class="timeline-date">3月1日<span class="day">第2天</span></div>
+                                <div class="timeline-title">伊朗全面报复 · 55波导弹齐射</div>
+                                <div class="timeline-desc">伊朗向5个海湾国家发射导弹和无人机。巴林炼油厂起火，霍尔木兹海峡几乎关闭。流星-3、泥石-110等导弹型号首次亮相。</div>
+                                <span class="tag tag-missile">导弹雨</span>
+                                <span class="tag tag-critical">海峡封锁</span>
+                            </div>
+                        </div>
+                        
+                        <div class="timeline-item left">
+                            <div class="timeline-dot"></div>
+                            <div class="timeline-content">
+                                <div class="timeline-date">3月3日<span class="day">第4天</span></div>
+                                <div class="timeline-title">伊朗导弹击中美军基地</div>
+                                <div class="timeline-desc">弹道导弹击中伊拉克阿因阿萨德基地，美军损失开始出现。约旦击落进入其领空的伊朗无人机。</div>
+                                <span class="tag tag-missile">基地被击中</span>
+                            </div>
+                        </div>
+                        
+                        <div class="timeline-item right">
+                            <div class="timeline-dot"></div>
+                            <div class="timeline-content">
+                                <div class="timeline-date">3月5日<span class="day">第6天</span></div>
+                                <div class="timeline-title">高超音速导弹首次实战</div>
+                                <div class="timeline-desc">伊朗首次使用法塔赫-2高超音速导弹（马赫13-15）打击以色列境内目标。该型导弹具备机动变轨能力，难以被现有防空系统拦截。</div>
+                                <span class="tag tag-critical">高超音速</span>
+                                <span class="tag tag-missile">法塔赫-2</span>
+                            </div>
+                        </div>
+                        
+                        <div class="timeline-item left">
+                            <div class="timeline-dot"></div>
+                            <div class="timeline-content">
+                                <div class="timeline-date">3月7日<span class="day">第8天</span></div>
+                                <div class="timeline-title">B-2投放钻地弹</div>
+                                <div class="timeline-desc">B-2「幽灵」隐形轰炸机投放GBU-28钻地弹，打击伊朗地下核设施。纳坦兹和福尔多设施受损。「铁穹」拦截率因集束弹头战术下降。</div>
+                                <span class="tag tag-airstrike">B-2轰炸</span>
+                                <span class="tag tag-critical">地下设施</span>
+                            </div>
+                        </div>
+                        
+                        <div class="timeline-item right">
+                            <div class="timeline-dot"></div>
+                            <div class="timeline-content">
+                                <div class="timeline-date">3月12日<span class="day">第13天</span></div>
+                                <div class="timeline-title">伊朗+真主党首次协同打击</div>
+                                <div class="timeline-desc">伊朗与黎巴嫩真主党首次联合对以色列发动大规模导弹袭击。伊朗发射10枚以上霍拉姆沙赫尔-4和卡德尔导弹，以色列「箭」式防空系统首次实战拦截。</div>
+                                <span class="tag tag-coalition">联合作战</span>
+                                <span class="tag tag-critical">真主党参战</span>
+                            </div>
+                        </div>
+                        
+                        <div class="timeline-item left">
+                            <div class="timeline-dot"></div>
+                            <div class="timeline-content">
+                                <div class="timeline-date">3月13日<span class="day">第14天</span></div>
+                                <div class="timeline-title">单日最猛烈空袭</div>
+                                <div class="timeline-desc">伊朗单日发动4轮反击（第45-49波），目标包括巴林第五舰队、沙特、伊拉克3处美军基地。科威特6名平民死亡。特朗普宣布「猛烈空袭」。</div>
+                                <span class="tag tag-critical">单日最强</span>
+                                <span class="tag tag-missile">4轮连击</span>
+                            </div>
+                        </div>
+                        
+                        <div class="timeline-item right">
+                            <div class="timeline-dot"></div>
+                            <div class="timeline-content">
+                                <div class="timeline-date">3月14日<span class="day">第15天</span></div>
+                                <div class="timeline-title">KC-135坠毁 · 6名美军阵亡</div>
+                                <div class="timeline-desc">美军KC-135加油机在伊拉克坠毁，6名美军阵亡含俄亥俄州国民警卫队3人。同日科威特基地被伊朗导弹击中，6名美军士兵死亡。</div>
+                                <span class="tag tag-critical">重大伤亡</span>
+                            </div>
+                        </div>
+                        
+                        <div class="timeline-item left">
+                            <div class="timeline-dot"></div>
+                            <div class="timeline-content">
+                                <div class="timeline-date">3月16日<span class="day">第17天</span></div>
+                                <div class="timeline-title">伊朗首次使用集束弹头</div>
+                                <div class="timeline-desc">伊朗首次使用霍拉姆沙赫尔-4集束弹头发射打击美军乌代德空军基地（卡塔尔）。战术从「饱和打击」转向「精确集束」。</div>
+                                <span class="tag tag-critical">战术升级</span>
+                                <span class="tag tag-missile">集束弹头</span>
+                            </div>
+                        </div>
+                        
+                        <div class="timeline-item right">
+                            <div class="timeline-dot"></div>
+                            <div class="timeline-content">
+                                <div class="timeline-date">3月18日<span class="day">第18天</span></div>
+                                <div class="timeline-title">战事持续 · 最新态势</div>
+                                <div class="timeline-desc">伊朗持续使用集束弹头发射，战术升级为「精确集束」以最大化附带损伤。美以继续消耗伊朗剩余军事能力。</div>
+                                <span class="tag tag-normal">持续消耗</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="timeline-legend">
+                    <div class="legend-item">
+                        <div class="legend-dot" style="background:#dc3545"></div>
+                        <span>关键事件</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot" style="background:#fd7e14"></div>
+                        <span>导弹打击</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot" style="background:#0d6efd"></div>
+                        <span>空袭行动</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot" style="background:#20c997"></div>
+                        <span>联合作战</span>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Casualties Section -->
+            <section id="casualties" class="section">
+                <h2 class="section-title">伤亡统计</h2>
+                
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="number" style="color:#8b0000;">1,444</div>
+                        <div class="label">伊朗平民死亡</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="number">18,551</div>
+                        <div class="label">伊朗平民受伤</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="number" style="color:#3498db;">13</div>
+                        <div class="label">美军阵亡</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="number" style="color:#3498db;">3,744</div>
+                        <div class="label">以色列伤亡</div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-title">各方伤亡明细</div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>国家/地区</th>
+                                <th>死亡</th>
+                                <th>受伤</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>伊朗平民</td><td class="dead">1,444</td><td class="injured">18,551</td></tr>
+                            <tr><td>以色列</td><td class="dead">17</td><td class="injured">3,727</td></tr>
+                            <tr><td>黎巴嫩</td><td class="dead">912+</td><td>-</td></tr>
+                            <tr><td>美军</td><td class="dead">13</td><td>~200</td></tr>
+                            <tr><td>科威特</td><td class="dead">6</td><td>数十人</td></tr>
+                            <tr><td>约旦</td><td>0</td><td>28</td></tr>
+                            <tr><td>阿曼</td><td>3</td><td>15</td></tr>
+                            <tr><td>沙特阿拉伯</td><td>2</td><td>12</td></tr>
+                            <tr><td>巴林</td><td>1</td><td>8</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="card">
+                    <div class="card-title">美军阵亡人员</div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>事件</th>
+                                <th>人数</th>
+                                <th>原因</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>KC-135坠毁</td><td class="dead">6人</td><td>伊拉克（机械故障）</td></tr>
+                            <tr><td>科威特基地被击中</td><td class="dead">6人</td><td>伊朗导弹袭击</td></tr>
+                            <tr><td>沙特阿拉伯</td><td class="dead">1人</td><td>伊朗导弹袭击</td></tr>
+                        </tbody>
+                    </table>
+                    <p style="margin-top:15px;font-size:0.9rem;opacity:0.6;">含俄亥俄州国民警卫队3人</p>
+                </div>
+                
+                <div class="card">
+                    <div class="card-title">伊朗高层被击杀</div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>姓名</th>
+                                <th>职务</th>
+                                <th>状态</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>阿亚图拉·阿里·哈梅内伊</td><td>伊朗最高领袖</td><td style="color:#27ae60;">确认死亡</td></tr>
+                            <tr><td>阿卜杜勒·拉希姆·穆萨维</td><td>武装部队总参谋长</td><td style="color:#27ae60;">确认死亡</td></tr>
+                            <tr><td>穆罕默德·帕克普尔</td><td>伊斯兰革命卫队总司令</td><td style="color:#27ae60;">确认死亡</td></tr>
+                            <tr><td>阿里·沙姆哈尼</td><td>最高领袖顾问/国防委员会秘书</td><td style="color:#27ae60;">确认死亡</td></tr>
+                            <tr><td>阿齐兹·纳斯尔扎德</td><td>国防部长</td><td style="color:#27ae60;">确认死亡</td></tr>
+                        </tbody>
+                    </table>
+                    <p style="margin-top:15px;font-size:0.85rem;opacity:0.5;font-style:italic;">注：圣城旅旅长加尼据传已被IRGC以「以色列间谍」罪名逮捕或处决</p>
+                </div>
+            </section>
+            
+            <!-- Waves Section -->
+            <section id="waves" class="section">
+                <h2 class="section-title">伊朗反击波次</h2>
+                <p style="opacity:0.7;margin-bottom:30px;">共58波次 · 5个阶段</p>
+                
+                <div class="phase-tabs" id="phaseTabs">
+                    <div class="phase-tab active" data-phase="1">
+                        <span class="num">第一阶段</span>
+                        <span class="name">全面报复</span>
+                    </div>
+                    <div class="phase-tab" data-phase="2">
+                        <span class="num">第二阶段</span>
+                        <span class="name">导弹消耗战</span>
+                    </div>
+                    <div class="phase-tab" data-phase="3">
+                        <span class="num">第三阶段</span>
+                        <span class="name">协同打击</span>
+                    </div>
+                    <div class="phase-tab" data-phase="4">
+                        <span class="num">第四阶段</span>
+                        <span class="name">单日多轮</span>
+                    </div>
+                    <div class="phase-tab" data-phase="5">
+                        <span class="num">第五阶段</span>
+                        <span class="name">持续消耗</span>
+                    </div>
+                </div>
+                
+                <div class="card" id="phaseInfo">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;">
+                        <span style="font-size:1.3rem;font-weight:bold;">全面报复</span>
+                        <span style="background:rgba(233,69,96,0.2);color:var(--accent);padding:6px 16px;border-radius:20px;">2月28日-3月3日</span>
+                    </div>
+                    <p style="opacity:0.8;margin-bottom:10px;">波次：1-15波</p>
+                    <p>首轮导弹雨，向5个海湾国家发射导弹和无人机</p>
+                </div>
+                
+                <div class="card">
+                    <div class="card-title">波次详情</div>
+                    <div class="wave-list" id="waveList">
+                        <div class="wave-item">
+                            <div class="wave-num">1-3波</div>
+                            <div class="wave-content">
+                                <div class="wave-target">目标：卡塔尔、沙特、巴林、科威特、阿联酋</div>
+                                <div class="wave-weapon">装备：弹道导弹+无人机</div>
+                            </div>
+                        </div>
+                        <div class="wave-item">
+                            <div class="wave-num">4-8波</div>
+                            <div class="wave-content">
+                                <div class="wave-target">目标：以色列、沙特、约旦</div>
+                                <div class="wave-weapon">装备：日均39枚</div>
+                            </div>
+                        </div>
+                        <div class="wave-item">
+                            <div class="wave-num">9-12波</div>
+                            <div class="wave-content">
+                                <div class="wave-target">目标：伊拉克美军基地</div>
+                                <div class="wave-weapon">装备：导弹+无人机</div>
+                            </div>
+                        </div>
+                        <div class="wave-item">
+                            <div class="wave-num">13-15波</div>
+                            <div class="wave-content">
+                                <div class="wave-target">目标：沙特利雅得大使馆、科威特</div>
+                                <div class="wave-weapon">装备：击落178枚弹道导弹</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-title">关键节点</div>
+                    <div class="key-events">
+                        <div class="event-item">
+                            <div class="event-date">3月5日</div>
+                            <div class="event-content">
+                                <div class="event-title">法塔赫-2高超音速导弹首次使用</div>
+                                <div class="event-desc">速度马赫13-15，具备机动变轨能力</div>
+                            </div>
+                        </div>
+                        <div class="event-item">
+                            <div class="event-date">3月12日</div>
+                            <div class="event-content">
+                                <div class="event-title">伊朗+真主党首次协同</div>
+                                <div class="event-desc">以色列「箭」式防空系统首次实战拦截</div>
+                            </div>
+                        </div>
+                        <div class="event-item">
+                            <div class="event-date">3月13日</div>
+                            <div class="event-content">
+                                <div class="event-title">单日最猛烈空袭</div>
+                                <div class="event-desc">4轮反击，3小时内连续发射超重型导弹</div>
+                            </div>
+                        </div>
+                        <div class="event-item">
+                            <div class="event-date">3月16日</div>
+                            <div class="event-content">
+                                <div class="event-title">首次使用集束弹头</div>
+                                <div class="event-desc">霍拉姆沙赫尔-4集束弹头打击乌代德基地</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Equipment Section -->
+            <section id="equipment" class="section">
+                <h2 class="section-title">装备与成本</h2>
+                
+                <div class="cost-total">
+                    <div class="cost-num">$210亿+</div>
+                    <div class="cost-label">总战争成本</div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-title">美以装备损失</div>
+                    <div class="equipment-grid">
+                        <div class="equipment-section">
+                            <table class="data-table">
+                                <tbody>
+                                    <tr><td class="eq-name">F-15E 战斗机</td><td class="eq-value">3架</td></tr>
+                                    <tr><td class="eq-name">KC-135 加油机</td><td class="eq-value">1架坠毁+1架受损</td></tr>
+                                    <tr><td class="eq-name">MQ-9 死神无人机</td><td class="eq-value">多架</td></tr>
+                                    <tr><td class="eq-name">F-35I</td><td class="eq-value" style="color:#27ae60;">0架损失</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <p style="margin-top:20px;font-weight:bold;">总损失价值：近20亿美元</p>
+                </div>
+                
+                <div class="card">
+                    <div class="card-title">伊朗装备损失</div>
+                    <table class="data-table">
+                        <tbody>
+                            <tr><td>沙赫尔·巴赫里（无人机母舰，4万吨）</td><td class="eq-value" style="color:#e74c3c;">击沉</td></tr>
+                            <tr><td>贾马兰级驱逐舰</td><td class="eq-value" style="color:#e74c3c;">击沉</td></tr>
+                            <tr><td>法塔赫级潜艇</td><td class="eq-value">可能击伤</td></tr>
+                            <tr><td>其他舰艇</td><td class="eq-value" style="color:#e74c3c;">20+艘</td></tr>
+                            <tr><td>YAK-130 教练机</td><td class="eq-value" style="color:#e74c3c;">被F-35I击落</td></tr>
+                        </tbody>
+                    </table>
+                    <div class="stats-grid" style="margin-top:30px;">
+                        <div class="stat-item">
+                            <div class="number" style="color:#e74c3c;">30+</div>
+                            <div class="label">舰艇被击沉</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="number" style="color:#e74c3c;">~90%</div>
+                            <div class="label">导弹库存减少</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-title">战争成本明细</div>
+                    <table class="data-table">
+                        <tbody>
+                            <tr><td>战斧导弹(319枚)</td><td class="eq-value">$41.47亿</td></tr>
+                            <tr><td>首两日弹药消耗</td><td class="eq-value">$56亿</td></tr>
+                            <tr><td>100小时弹药消耗</td><td class="eq-value">$37亿</td></tr>
+                            <tr><td>装备损失</td><td class="eq-value">近$20亿</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="card">
+                    <div class="card-title">武器消耗统计</div>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <div class="number">319枚</div>
+                            <div class="label">战斧巡航导弹</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="number">日均230枚</div>
+                            <div class="label">精确制导炸弹</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="number">700枚</div>
+                            <div class="label">弹道导弹(伊朗)</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="number">3,600架</div>
+                            <div class="label">无人机(伊朗)</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Goals Section -->
+            <section id="goals" class="section">
+                <h2 class="section-title">战略目标达成评估</h2>
+                
+                <div class="goal-card">
+                    <div class="goal-header">
+                        <span class="goal-name">消灭伊朗领导层</span>
+                        <span class="status-tag status-achieved">部分达成</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-bar-inner progress-achieved" style="width:80%"></div>
+                    </div>
+                    <p class="goal-desc">哈梅内伊及多名高官死亡，但未完全清除IRGC基层</p>
+                </div>
+                
+                <div class="goal-card">
+                    <div class="goal-header">
+                        <span class="goal-name">摧毁伊朗核能力</span>
+                        <span class="status-tag status-partial">进行中</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-bar-inner progress-partial" style="width:55%"></div>
+                    </div>
+                    <p class="goal-desc">纳坦兹、福尔多等核设施受损，但未完全摧毁</p>
+                </div>
+                
+                <div class="goal-card">
+                    <div class="goal-header">
+                        <span class="goal-name">消除弹道导弹威胁</span>
+                        <span class="status-tag status-partial">进行中</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-bar-inner progress-partial" style="width:65%"></div>
+                    </div>
+                    <p class="goal-desc">库存减少约90%，但仍能持续发射反击</p>
+                </div>
+                
+                <div class="goal-card">
+                    <div class="goal-header">
+                        <span class="goal-name">消灭IRGC</span>
+                        <span class="status-tag status-partial">部分达成</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-bar-inner progress-partial" style="width:50%"></div>
+                    </div>
+                    <p class="goal-desc">高层被清除，但基层仍在组织有效反击</p>
+                </div>
+                
+                <div class="goal-card">
+                    <div class="goal-header">
+                        <span class="goal-name">政权更迭</span>
+                        <span class="status-tag status-failed">未达成</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-bar-inner progress-failed" style="width:15%"></div>
+                    </div>
+                    <p class="goal-desc">伊朗仍能组织有效反击，双方均无停火意愿</p>
+                </div>
+                
+                <div class="card">
+                    <div class="card-title">战争可持续性评估</div>
+                    <table class="compare-table">
+                        <thead>
+                            <tr>
+                                <th>因素</th>
+                                <th>美以</th>
+                                <th>伊朗</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>弹药库存</td><td class="col-us">充足(高消耗)</td><td class="col-iran">减少约90%</td></tr>
+                            <tr><td>装备损失</td><td class="col-us">可承受</td><td class="col-iran">海军几乎全毁</td></tr>
+                            <tr><td>人员伤亡</td><td class="col-us">13人阵亡</td><td class="col-iran">1444+平民</td></tr>
+                            <tr><td>经济承受力</td><td class="col-us">高($210亿)</td><td class="col-iran">重创</td></tr>
+                            <tr><td>政治意志</td><td class="col-us">强</td><td class="col-iran">强</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            
+        </div>
+        
+        <div class="footer">
+            <p>数据来源：基于公开新闻报道 | 最后更新：2026年3月18日</p>
+            <p style="margin-top:10px;">免责声明：各方数据存在差异，本报告仅供参考</p>
+        </div>
+    </main>
+    
+    <script>
+        // Phase data
+        const phaseData = {
+            1: {
+                name: '全面报复',
+                date: '2月28日-3月3日',
+                waves: '1-15波',
+                desc: '首轮导弹雨，向5个海湾国家发射导弹和无人机',
+                waves: [
+                    { num: '1-3波', target: '卡塔尔、沙特、巴林、科威特、阿联酋', weapon: '弹道导弹+无人机' },
+                    { num: '4-8波', target: '以色列、沙特、约旦', weapon: '日均39枚' },
+                    { num: '9-12波', target: '伊拉克美军基地', weapon: '导弹+无人机' },
+                    { num: '13-15波', target: '沙特利雅得大使馆、科威特', weapon: '击落178枚弹道导弹' }
+                ]
+            },
+            2: {
+                name: '导弹消耗战',
+                date: '3月4-7日',
+                waves: '16-35波',
+                desc: '日均40-50枚导弹，铁穹系统面临严峻考验',
+                waves: [
+                    { num: '16-20波', target: '科威特、伊拉克美军基地', weapon: '各型弹道导弹' },
+                    { num: '21-25波', target: '以色列南部、内盖夫', weapon: '法塔赫-2高超音速（首次）' },
+                    { num: '26-30波', target: '沙特、阿联酋', weapon: '流星-3、泥石导弹' },
+                    { num: '31-35波', target: '海法、特拉维夫', weapon: '集束弹头导弹' }
+                ]
+            },
+            3: {
+                name: '协同打击',
+                date: '3月8-12日',
+                waves: '36-44波',
+                desc: '伊朗与真主党首次协同作战',
+                waves: [
+                    { num: '36-40波', target: '科威特、巴林', weapon: '霍拉姆沙赫尔-4、卡德尔' },
+                    { num: '41波', target: '以色列', weapon: '伊朗+真主党联合（首次协同）' },
+                    { num: '42-44波', target: '沙特、伊拉克美军', weapon: '多型导弹' }
+                ]
+            },
+            4: {
+                name: '单日多轮反击',
+                date: '3月13-14日',
+                waves: '45-50波',
+                desc: '单日最高强度，发动最猛烈空袭',
+                waves: [
+                    { num: '45-47波', target: '乌代德基地、以色列', weapon: '多型号导弹+无人机' },
+                    { num: '48波', target: '以色列空天监控系统', weapon: '伊朗+真主党联合（最猛烈）' },
+                    { num: '49-50波', target: '沙特+伊拉克3处美军基地', weapon: '超重型导弹' }
+                ]
+            },
+            5: {
+                name: '持续消耗',
+                date: '3月15-18日',
+                waves: '51-58波',
+                desc: '战术升级，从饱和打击转向精确集束',
+                waves: [
+                    { num: '51-52波', target: '以色列、乌代德基地', weapon: '导弹+无人机' },
+                    { num: '53-55波', target: '美军基地、以色列', weapon: '各型导弹' },
+                    { num: '56波', target: '乌代德基地', weapon: '首次使用集束弹头' },
+                    { num: '57-58波', target: '多目标', weapon: '霍拉姆沙赫尔-4集束弹头' }
+                ]
+            }
+        };
+        
+        // Navigation
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', () => {
+                const section = link.dataset.section;
+                showSection(section);
+            });
+        });
+        
+        function showSection(sectionId) {
+            // Update nav links
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.toggle('active', link.dataset.section === sectionId);
+            });
+            
+            // Update sections
+            document.querySelectorAll('.section').forEach(section => {
+                section.classList.toggle('active', section.id === sectionId);
+            });
+            
+            // Close mobile menu
+            document.getElementById('mobileMenu').classList.remove('active');
+            
+            // Scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        
+        function toggleMobileMenu() {
+            document.getElementById('mobileMenu').classList.toggle('active');
+        }
+        
+        // Phase tabs
+        document.querySelectorAll('.phase-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                const phase = tab.dataset.phase;
+                
+                // Update active tab
+                document.querySelectorAll('.phase-tab').forEach(t => {
+                    t.classList.toggle('active', t.dataset.phase === phase);
+                });
+                
+                // Update phase info
+                const data = phaseData[phase];
+                document.getElementById('phaseInfo').innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;">
+                        <span style="font-size:1.3rem;font-weight:bold;">${data.name}</span>
+                        <span style="background:rgba(233,69,96,0.2);color:var(--accent);padding:6px 16px;border-radius:20px;">${data.date}</span>
+                    </div>
+                    <p style="opacity:0.8;margin-bottom:10px;">波次：${data.waves}</p>
+                    <p>${data.desc}</p>
+                `;
+                
+                // Update wave list
+                document.getElementById('waveList').innerHTML = data.waves.map(w => `
+                    <div class="wave-item">
+                        <div class="wave-num">${w.num}</div>
+                        <div class="wave-content">
+                            <div class="wave-target">目标：${w.target}</div>
+                            <div class="wave-weapon">装备：${w.weapon}</div>
+                        </div>
+                    </div>
+                `).join('');
+            });
+        });
+        
+        // Intersection Observer for animations
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, { threshold: 0.1 });
+        
+        document.querySelectorAll('.card, .stat-item, .goal-card').forEach(el => {
+            el.style.opacity = '0';
+            el.style.transform = 'translateY(20px)';
+            el.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+            observer.observe(el);
+        });
+    </script>
+</body>
+</html>
